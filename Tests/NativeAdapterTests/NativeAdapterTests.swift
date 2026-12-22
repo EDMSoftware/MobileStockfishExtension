@@ -18,7 +18,7 @@ final class NativeAdapterTests: XCTestCase {
             }
         }
         guard status == MSEngineStatusSuccess, let created else {
-            throw NSError(domain: "NativeAdapterTests", code: Int(status),
+            throw NSError(domain: "NativeAdapterTests", code: Int(status.rawValue),
                           userInfo: [NSLocalizedDescriptionKey: String(cString: error)])
         }
         engine = created

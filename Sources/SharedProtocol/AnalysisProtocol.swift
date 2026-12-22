@@ -1,6 +1,6 @@
 import Foundation
 
-public enum MSEAnalysisErrorCode: String, Codable {
+public enum MSEAnalysisErrorCode: String, Codable, Sendable {
     case unsupportedVersion
     case invalidRequest
     case invalidFEN

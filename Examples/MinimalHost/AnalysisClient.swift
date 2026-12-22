@@ -77,7 +77,7 @@ final class AnalysisClient {
         self.process = process
         self.connection = connection
 
-        guard connection.remoteObjectProxyWithErrorHandler({ error in
+        guard let _ = connection.remoteObjectProxyWithErrorHandler({ error in
             NSLog("Stockfish extension communication failed: %@", error.localizedDescription)
         }) as? MSEAnalysisXPCProtocol else {
             connection.invalidate()

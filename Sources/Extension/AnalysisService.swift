@@ -187,12 +187,20 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
 
         analysisLogger.info("Analysis request \(request.requestID, privacy: .public) received in process \(ProcessInfo.processInfo.processIdentifier).")
         var result = MSEngineResult()
+        var bestMoveBuffer = [CChar](repeating: 0, count: 16)
+        var principalVariationBuffer = [CChar](repeating: 0, count: 4096)
         var errorBuffer = [CChar](repeating: 0, count: 1024)
         let status = request.fen.withCString { fen in
-            errorBuffer.withUnsafeMutableBufferPointer { buffer in
-                mse_engine_analyze(engine, fen, Int32(request.depth), Int32(request.multiPV),
-                                   Int32(request.timeLimitMilliseconds ?? 0), &result,
-                                   buffer.baseAddress, buffer.count)
+            bestMoveBuffer.withUnsafeMutableBufferPointer { bestMove in
+                principalVariationBuffer.withUnsafeMutableBufferPointer { principalVariation in
+                    errorBuffer.withUnsafeMutableBufferPointer { error in
+                        mse_engine_analyze(engine, fen, Int32(request.depth), Int32(request.multiPV),
+                                           Int32(request.timeLimitMilliseconds ?? 0), &result,
+                                           bestMove.baseAddress, bestMove.count,
+                                           principalVariation.baseAddress, principalVariation.count,
+                                           error.baseAddress, error.count)
+                    }
+                }
             }
         }
 
@@ -221,12 +229,12 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
             return
         }
 
-        let pv = String(cString: result.principalVariation)
+        let pv = String(cString: principalVariationBuffer)
             .split(whereSeparator: \.isWhitespace)
             .map(String.init)
         let response = MSEAnalysisResponse(
             requestID: request.requestID,
-            bestMove: String(cString: result.bestMove),
+            bestMove: String(cString: bestMoveBuffer),
             evaluationCp: result.hasEvaluationCp == 1 ? Int(result.evaluationCp) : nil,
             mateIn: result.hasMateIn == 1 ? Int(result.mateIn) : nil,
             depth: Int(result.depth),

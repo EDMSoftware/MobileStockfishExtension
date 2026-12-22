@@ -160,7 +160,7 @@
 /* Begin PBXProject section */
 		A00000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
-			attributes = {BuildIndependentTargetsIn parallel = 1; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; TargetAttributes = {A20000000000000000000001 = {CreatedOnToolsVersion = 26.0; }; A20000000000000000000002 = {CreatedOnToolsVersion = 26.0; }; A20000000000000000000003 = {CreatedOnToolsVersion = 26.0; }; A20000000000000000000004 = {CreatedOnToolsVersion = 26.0; TestTargetID = A20000000000000000000003; }; }; };
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2600; LastUpgradeCheck = 2600; TargetAttributes = {A20000000000000000000001 = {CreatedOnToolsVersion = 26.0; }; A20000000000000000000002 = {CreatedOnToolsVersion = 26.0; }; A20000000000000000000003 = {CreatedOnToolsVersion = 26.0; }; A20000000000000000000004 = {CreatedOnToolsVersion = 26.0; TestTargetID = A20000000000000000000003; }; }; };
 			buildConfigurationList = B80000000000000000000005 /* Build configuration list for PBXProject "MobileStockfishExtension" */;
 			compatibilityVersion = "Xcode 16.0";
 			developmentRegion = en;
@@ -205,7 +205,7 @@
 			IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 			MACH_O_TYPE = staticlib;
 			OTHER_CPLUSPLUSFLAGS = ("$(inherited)", "-DIS_64BIT", "-DNNUE_EMBEDDING_OFF=1", );
-			OTHER_CPLUSPLUSFLAGS[arch=arm64] = ("$(inherited)", "-DIS_64BIT", "-DNNUE_EMBEDDING_OFF=1", "-DUSE_NEON=8", "-DUSE_POPCNT", "-DUSE_PREFETCH", );
+			"OTHER_CPLUSPLUSFLAGS[arch=arm64]" = ("$(inherited)", "-DIS_64BIT", "-DNNUE_EMBEDDING_OFF=1", "-DUSE_NEON=8", "-DUSE_POPCNT", "-DUSE_PREFETCH", );
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SKIP_INSTALL = YES;
 			SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -220,7 +220,7 @@
 			IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 			MACH_O_TYPE = staticlib;
 			OTHER_CPLUSPLUSFLAGS = ("$(inherited)", "-DIS_64BIT", "-DNNUE_EMBEDDING_OFF=1", );
-			OTHER_CPLUSPLUSFLAGS[arch=arm64] = ("$(inherited)", "-DIS_64BIT", "-DNNUE_EMBEDDING_OFF=1", "-DUSE_NEON=8", "-DUSE_POPCNT", "-DUSE_PREFETCH", );
+			"OTHER_CPLUSPLUSFLAGS[arch=arm64]" = ("$(inherited)", "-DIS_64BIT", "-DNNUE_EMBEDDING_OFF=1", "-DUSE_NEON=8", "-DUSE_POPCNT", "-DUSE_PREFETCH", );
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SKIP_INSTALL = YES;
 			SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -234,6 +234,7 @@
 			HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/Sources/NativeAdapter", );
 			INFOPLIST_KEY_CFBundleDisplayName = MobileStockfishExtension;
 			IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+			OTHER_LDFLAGS = ("$(inherited)", "-lc++", );
 			PRODUCT_BUNDLE_IDENTIFIER = com.edmundmeyers.mobilestockfish.minimalhost.extension;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SKIP_INSTALL = YES;
@@ -250,6 +251,7 @@
 			HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/Sources/NativeAdapter", );
 			INFOPLIST_KEY_CFBundleDisplayName = MobileStockfishExtension;
 			IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+			OTHER_LDFLAGS = ("$(inherited)", "-lc++", );
 			PRODUCT_BUNDLE_IDENTIFIER = com.edmundmeyers.mobilestockfish.minimalhost.extension;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SKIP_INSTALL = YES;
@@ -287,6 +289,7 @@
 			GENERATE_INFOPLIST_FILE = YES;
 			HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/Sources/NativeAdapter", );
 			IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+			OTHER_LDFLAGS = ("$(inherited)", "-lc++", );
 			PRODUCT_BUNDLE_IDENTIFIER = com.edmundmeyers.mobilestockfish.tests;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_OBJC_BRIDGING_HEADER = "Tests/NativeAdapterTests/NativeAdapterTests-Bridging-Header.h";
@@ -300,6 +303,7 @@
 			GENERATE_INFOPLIST_FILE = YES;
 			HEADER_SEARCH_PATHS = ("$(inherited)", "$(SRCROOT)/Sources/NativeAdapter", );
 			IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+			OTHER_LDFLAGS = ("$(inherited)", "-lc++", );
 			PRODUCT_BUNDLE_IDENTIFIER = com.edmundmeyers.mobilestockfish.tests;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_OBJC_BRIDGING_HEADER = "Tests/NativeAdapterTests/NativeAdapterTests-Bridging-Header.h";

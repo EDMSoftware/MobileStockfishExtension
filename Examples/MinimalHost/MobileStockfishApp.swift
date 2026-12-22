@@ -4,7 +4,7 @@ import SwiftUI
 extension AppExtensionPoint {
     @Definition
     static var stockfishAnalysis: AppExtensionPoint {
-        Name(MSEExtensionPoint.name)
+        Name("com.edmundmeyers.mobilestockfish.analysis")
         UserInterface(false)
     }
 }
