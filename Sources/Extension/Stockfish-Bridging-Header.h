@@ -1,0 +1,1 @@
+#include "../NativeAdapter/StockfishAdapter.h"

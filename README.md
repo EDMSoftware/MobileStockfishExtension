@@ -1,241 +1,102 @@
 # MobileStockfishExtension
 
-### Native Stockfish chess analysis for iOS applications
+Native, fully offline Stockfish analysis for iOS applications using Apple's
+ExtensionFoundation framework.
 
-**MobileStockfishExtension** is an open-source project designed to make the Stockfish chess engine available to iOS applications through Apple's ExtensionFoundation framework.
+## Draft 1 implementation status
 
-The goal is simple: **provide a reusable, high-performance, entirely on-device chess analysis engine that other applications can integrate without implementing their own Stockfish infrastructure.**
+The repository now contains source for a native Stockfish adapter, a
+non-UI ExtensionFoundation extension, a separate SwiftUI test host, a versioned
+FEN/UCI request and response protocol, Xcode project wiring, build/test scripts,
+and GitHub Actions. The engine is configured for one active request and uses
+the upstream NNUE network bundled in the extension.
 
-The project aims to isolate Stockfish in a dedicated application extension, expose its capabilities through a well-defined interface, and make chess-engine integration straightforward for developers.
+**Important validation status:** the current development environment is Linux
+and does not have Xcode or an iOS SDK. The project, extension, simulator, and
+device targets have therefore not been compiled or run here. The project is
+not yet a verified working iOS proof of concept; the macOS CI workflow is
+intended to provide the first Apple toolchain validation. Physical-iPhone
+execution and process-ID confirmation remain pending.
 
-## Project Goals
+### Implemented in source
 
-MobileStockfishExtension is designed around six principles:
+- Official Stockfish 19 source pinned to commit
+  `edb0d9db6731067ec50ce619ff372b463bc4dd5d`.
+- C-compatible Objective-C++ adapter for FEN, depth/time-limited search,
+  cancellation, best move, score, node count, and principal variation.
+- Versioned `Codable` protocol types and ExtensionFoundation custom extension
+  point / XPC host and extension implementations.
+- Minimal SwiftUI host with a FEN editor, Analyze and Stop controls, status,
+  results, and host PID diagnostics.
+- Automated native and protocol tests, macOS build workflow, and GPL notices.
 
-1. **Fully offline:** All chess analysis runs locally on the device.
-2. **Native performance:** Use Stockfish's optimized C++ engine and NNUE evaluation.
-3. **Process isolation:** Execute Stockfish in a separate iOS extension process.
-4. **Reusable architecture:** Support independent applications through a documented interface.
-5. **Open source:** Make the engine integration available for community use and improvement.
-6. **Simple integration:** Hide the complexity of native engine execution and interprocess communication.
+### Not yet verified
 
-## Architecture
+- Xcode compilation of the native adapter, app extension, and host.
+- Extension discovery, separate-process launch, and XPC execution on iOS 26.
+- NNUE loading and actual analysis on simulator or a physical iPhone.
+- The GitHub Actions workflow's first run.
 
-The proposed architecture uses Apple's ExtensionFoundation framework to separate the chess engine from the application requesting analysis.
+## Requirements and build
 
-**Host Application**
-- Sends chess positions and analysis requests.
-- Receives evaluations, recommended moves, and variations.
-- Controls analysis duration and cancellation.
-- Remains responsible for its own user interface.
+- macOS with Xcode 26 or later and the iOS 26 SDK.
+- Git, `curl`, `shasum`, and an installed iOS Simulator for tests.
 
-**MobileStockfishExtension**
-- Hosts the native Stockfish engine.
-- Accepts analysis requests.
-- Manages engine configuration and execution.
-- Returns structured analysis results.
-- Operates independently of application-specific chess logic.
+Initialize the pinned source and download the version-matched network:
 
-Communication is intended to use Apple's supported extension communication mechanisms, including XPC.
+```sh
+git submodule update --init --recursive
+./Scripts/fetch-stockfish.sh
+```
 
-The implementation will be validated against iOS extension lifecycle, execution, and resource restrictions.
+Build both the generic simulator and device targets, then run XCTest:
 
-## Planned Capabilities
+```sh
+./Scripts/build.sh
+./Scripts/test.sh
+```
 
-### Position Analysis
+Scripts require macOS/Xcode and fail clearly on unsupported hosts. See
+[`Docs/Building.md`](Docs/Building.md) for VS Code, Terminal, Xcode, signing,
+and simulator details.
 
-Analyze any legal chess position supplied in Forsyth-Edwards Notation (FEN).
+## Architecture and integration
 
-Return:
+The host declares an extension point, discovers a matching extension using
+`AppExtensionPoint.Monitor`, and launches it through `AppExtensionProcess`.
+Analysis runs in the extension process through Apple's XPC connection APIs.
+The host does not link the Stockfish engine. See
+[`Docs/Architecture.md`](Docs/Architecture.md) and
+[`Docs/Integration.md`](Docs/Integration.md) for details and Swift examples.
 
-- Best move
-- Position evaluation
-- Search depth
-- Nodes searched
-- Principal variation
-- Mate scores
-- Win/draw/loss estimates, where supported
+This is a custom host-defined extension point available on iOS 26 or later.
+An integrating app must build and embed the extension in its own containing
+app and configure the binding for its bundle identifier; this is not a
+standalone or system-wide engine installation.
 
-### Multiple Principal Variations
+The public protocol uses FEN positions, UCI moves, centipawns, and explicit
+mate scores. Scores use the side-to-move perspective. Draft 1 supports depth
+1–64, optional time limits, and MultiPV 1; concurrent requests receive an
+`engineBusy` response.
 
-Use Stockfish's MultiPV functionality to analyze multiple candidate moves.
+## Scope and known limitations
 
-Applications can request several leading continuations rather than only the engine's preferred move.
-
-### Configurable Analysis
-
-Planned configuration options include:
-
-- Search depth
-- Analysis time
-- Number of principal variations
-- CPU thread count
-- Hash-table size
-- Engine initialization and reset
-
-### Asynchronous Execution
-
-Analysis should not block the host application's user interface.
-
-The extension will aim to support:
-
-- Asynchronous requests
-- Intermediate analysis updates
-- Cancellation
-- Completion notifications
-- Error reporting
-
-### Standard Chess Interfaces
-
-The project will use established chess formats wherever practical:
-
-| Format | Purpose |
-|---|---|
-| FEN | Describe chess positions |
-| UCI | Communicate with Stockfish |
-| UCI move notation | Represent moves |
-| Principal variations | Represent calculated continuations |
-
-The extension will not require applications to use a particular chessboard implementation or PGN library.
-
-## Intended Platforms
-
-### iOS and iPadOS
-
-The initial implementation targets Apple platforms supporting the required ExtensionFoundation capabilities.
-
-The precise minimum OS version will be established during development.
-
-### .NET MAUI
-
-A primary goal is compatibility with .NET MAUI applications through a small platform-specific integration layer.
-
-The underlying extension should not depend on .NET MAUI.
-
-### Other Applications
-
-The public interface should also be usable by native Swift applications and other compatible frameworks.
-
-## Demonstration Application
-
-A separate open-source demonstration application, tentatively named **Stockfish Playground**, is planned.
-
-It will demonstrate:
-
-- Displaying an interactive chessboard
-- Setting up arbitrary positions
-- Importing FEN positions
-- Requesting Stockfish analysis
-- Displaying evaluations and best moves
-- Exploring principal variations
-- Starting, stopping, and configuring analysis
-
-The demonstration will serve as both an integration reference and a testing environment.
-
-## Non-Goals
-
-MobileStockfishExtension is not intended to be a complete chess application.
-
-It will not provide:
-
-- A chessboard user interface
-- Game management
-- PGN editing
-- Move-quality annotations such as `!`, `!!`, or `??`
-- Tactical explanations
-- Chess lessons
-- Cloud-based analysis
-
-These features belong in applications using the extension.
-
-The extension's responsibility is to provide reliable access to Stockfish's analytical capabilities.
+This is a technical draft, not a complete chess application. It has no
+chessboard, PGN support, cloud analysis, or .NET MAUI example. Simulator
+success will not by itself establish physical-device behavior. Extension
+availability, lifecycle, signing, distribution, and App Store suitability
+must be validated with Xcode and on supported Apple devices.
 
 ## Licensing
 
-MobileStockfishExtension incorporates Stockfish, which is distributed under the **GNU General Public License version 3 (GPLv3)**.
+The original project code is GPL-3.0-only. Stockfish 19 is GPL-3.0-or-later
+and is preserved as a pinned source submodule with upstream notices. The NNUE
+network is fetched from the official Stockfish network service at build time
+and included in the extension bundle; analysis itself is offline. Process
+isolation does not determine or remove GPL obligations, and this project makes
+no legal or App Store distribution claim. See
+[`Docs/Licensing.md`](Docs/Licensing.md), [`NOTICE.md`](NOTICE.md), and
+[`LICENSE.md`](LICENSE.md).
 
-The Stockfish-containing components will be distributed in accordance with the applicable GPL requirements, including source-code availability, copyright notices, and license information.
-
-### Integration with Other Applications
-
-One of the project's goals is to explore whether a separately executed Stockfish extension can be used by independently licensed applications.
-
-However, **process isolation alone does not establish that a host application is exempt from GPL requirements**.
-
-The licensing implications depend on the integration architecture, distribution arrangements, and whether the components constitute independent programs or a combined work.
-
-Developers integrating MobileStockfishExtension are responsible for evaluating their own licensing obligations.
-
-The project does not claim that using ExtensionFoundation automatically permits proprietary applications to incorporate GPL-covered software without additional obligations.
-
-Compatibility between GPLv3 and App Store distribution requirements must also be considered.
-
-## Development Roadmap
-
-### Phase 1: Technical Feasibility
-
-- [ ] Build Stockfish for iOS ARM64.
-- [ ] Create a non-UI ExtensionFoundation extension.
-- [ ] Establish communication with a host application.
-- [ ] Initialize Stockfish inside the extension.
-- [ ] Submit a FEN position.
-- [ ] Retrieve the best move and evaluation.
-- [ ] Verify execution on a physical iPhone.
-
-### Phase 2: Analysis Interface
-
-- [ ] Implement asynchronous analysis.
-- [ ] Support configurable search limits.
-- [ ] Return principal variations.
-- [ ] Support MultiPV.
-- [ ] Implement cancellation.
-- [ ] Handle engine lifecycle and errors.
-
-### Phase 3: Developer Integration
-
-- [ ] Document the public interface.
-- [ ] Create a Swift integration example.
-- [ ] Create a .NET MAUI integration example.
-- [ ] Document installation and configuration.
-- [ ] Verify supported iOS versions.
-
-### Phase 4: Demonstration Application
-
-- [ ] Build Stockfish Playground.
-- [ ] Implement an interactive chessboard.
-- [ ] Support FEN import and export.
-- [ ] Display live analysis.
-- [ ] Support multiple variations.
-- [ ] Publish integration examples.
-
-### Phase 5: Release Readiness
-
-- [ ] Benchmark performance on physical devices.
-- [ ] Measure memory and battery consumption.
-- [ ] Validate extension lifecycle behavior.
-- [ ] Review GPL compliance.
-- [ ] Validate App Store distribution requirements.
-- [ ] Publish the first stable release.
-
-## Contributing
-
-Contributions are welcome.
-
-Areas of particular interest include:
-
-- Native Stockfish integration
-- Apple ExtensionFoundation development
-- XPC communication
-- iOS performance optimization
-- .NET MAUI interoperability
-- Testing and documentation
-
-The project aims to provide a useful foundation for chess application developers across the Apple ecosystem.
-
-## Acknowledgments
-
-MobileStockfishExtension builds upon [Stockfish](https://github.com/official-stockfish/Stockfish), the powerful open-source chess engine developed and maintained by the Stockfish community.
-
-Stockfish is distributed under GPLv3.
-
-This project is independent of the official Stockfish development team and is not an official Stockfish distribution.
+MobileStockfishExtension is an independent project and is not affiliated with
+or endorsed by the Stockfish developers.
