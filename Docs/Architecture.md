@@ -61,8 +61,9 @@ strings and explicit error codes.
 
 ## Limitations
 
-The repository does not yet have evidence of a successful Xcode build, simulator
-launch, or physical-iPhone run: the current development environment is Linux
-without Xcode. CI is configured to perform Apple-platform builds and tests.
-The host-specific extension binding also needs to be adapted for every
-independent containing app, as described in `Integration.md`.
+Xcode 27.3 simulator and unsigned device builds have succeeded. Native
+adapter/protocol tests and an extension discovery and XPC analysis test have
+passed on an iOS 27.2 simulator. Physical-iPhone execution and process-ID
+confirmation have not been verified. Host-specific extension bindings and
+metadata can be built as described in `Integration.md`; MAUI packaging is not
+implemented.

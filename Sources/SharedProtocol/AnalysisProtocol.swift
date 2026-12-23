@@ -87,5 +87,5 @@ public protocol MSEAnalysisXPCProtocol {
 
 public enum MSEExtensionPoint {
     public static let name: StaticString = "com.edmundmeyers.mobilestockfish.analysis"
-    public static let hostBundleIdentifier: StaticString = "com.edmundmeyers.MobileStockfishMinimalHost"
+    public static let hostBundleIdentifier: StaticString = "com.edmundmeyers.mobilestockfish.minimalhost"
 }

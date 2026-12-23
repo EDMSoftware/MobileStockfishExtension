@@ -11,12 +11,11 @@ FEN/UCI request and response protocol, Xcode project wiring, build/test scripts,
 and GitHub Actions. The engine is configured for one active request and uses
 the upstream NNUE network bundled in the extension.
 
-**Important validation status:** the current development environment is Linux
-and does not have Xcode or an iOS SDK. The project, extension, simulator, and
-device targets have therefore not been compiled or run here. The project is
-not yet a verified working iOS proof of concept; the macOS CI workflow is
-intended to provide the first Apple toolchain validation. Physical-iPhone
-execution and process-ID confirmation remain pending.
+**Important validation status:** the host, extension, and native adapter have
+built with Xcode 27.3 for ARM64 simulator and device targets. Native
+adapter/protocol tests and a test of extension discovery and XPC analysis
+passed on an iOS 27.2 simulator. Physical-iPhone execution and process-ID
+confirmation remain pending.
 
 ### Implemented in source
 
@@ -32,9 +31,8 @@ execution and process-ID confirmation remain pending.
 
 ### Not yet verified
 
-- Xcode compilation of the native adapter, app extension, and host.
-- Extension discovery, separate-process launch, and XPC execution on iOS 26.
-- NNUE loading and actual analysis on simulator or a physical iPhone.
+- Extension discovery and XPC execution on iOS 26.
+- Extension analysis and separate-process confirmation on a physical iPhone.
 - The GitHub Actions workflow's first run.
 
 ## Requirements and build
@@ -68,6 +66,8 @@ Analysis runs in the extension process through Apple's XPC connection APIs.
 The host does not link the Stockfish engine. See
 [`Docs/Architecture.md`](Docs/Architecture.md) and
 [`Docs/Integration.md`](Docs/Integration.md) for details and Swift examples.
+For a proposed NuGet package and MAUI sample, see
+[`Docs/MauiIntegrationPlan.md`](Docs/MauiIntegrationPlan.md).
 
 This is a custom host-defined extension point available on iOS 26 or later.
 An integrating app must build and embed the extension in its own containing

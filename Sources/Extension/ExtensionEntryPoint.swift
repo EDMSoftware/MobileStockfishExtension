@@ -9,9 +9,10 @@ struct MobileStockfishExtension: AppExtension {
 
     @AppExtensionPoint.Bind
     var boundAppExtensionPoint: AppExtensionPoint {
+        // Xcode's metadata extractor requires literals in this declaration.
         AppExtensionPoint.Identifier(
-            host: MSEExtensionPoint.hostBundleIdentifier,
-            name: MSEExtensionPoint.name
+            host: "com.edmundmeyers.mobilestockfish.minimalhost",
+            name: "com.edmundmeyers.mobilestockfish.analysis"
         )
     }
 

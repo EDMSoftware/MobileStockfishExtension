@@ -7,15 +7,29 @@ extension must be built and embedded in the containing application as a
 genuine `.appex`; it is not an independently installable engine app or a
 system-wide service. Each host application defines its extension point and
 the extension's binding must match that host's bundle identifier. For another
-app, update the `hostBundleIdentifier` in
-`Sources/SharedProtocol/AnalysisProtocol.swift`, use the same extension point
-name in the host definition, then build/sign/embed the extension in that app.
-Review Apple's current platform and distribution requirements before
-shipping.
+app, the extension binding must use that app's bundle identifier and the
+same extension point name as the host. Review Apple's current platform and
+distribution requirements before shipping.
 
 Build both the host and extension with `EX_ENABLE_EXTENSION_POINT_GENERATION`
-set to `YES`, target iOS 26 or later, and embed the extension product in the
-host app's PlugIns folder. The sample project already does this.
+set to `YES`, target iOS 26 or later, and embed the ExtensionKit product in
+the host app's `Extensions` folder alongside its extension-point metadata.
+The sample project does this.
+
+The repository includes an experimental host-specific build helper:
+
+```sh
+./Scripts/fetch-stockfish.sh
+./Scripts/build-host-extension.sh com.example.myapp simulator build/myapp-extension
+```
+
+Replace `simulator` with `device` for a generic ARM64 device build. The helper
+uses the local pinned Stockfish checkout and verified network, stages source
+under the supplied build directory, generates a literal host binding, and
+builds an **unsigned** extension and example host metadata. It is not a NuGet
+package or a MAUI integration and does not sign or embed the extension in a
+different app. The consuming app still needs matching host metadata and proper
+embedding and signing.
 
 ## Discover and connect
 
@@ -32,7 +46,7 @@ import Foundation
 extension AppExtensionPoint {
     @Definition
     static var stockfishAnalysis: AppExtensionPoint {
-        Name(MSEExtensionPoint.name)
+        Name("com.edmundmeyers.mobilestockfish.analysis")
         UserInterface(false)
     }
 }
