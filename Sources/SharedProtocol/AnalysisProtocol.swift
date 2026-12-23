@@ -39,6 +39,22 @@ public struct MSEAnalysisRequest: Codable, Sendable {
     }
 }
 
+public struct MSEAnalysisVariation: Codable, Sendable {
+    public let evaluationCp: Int?
+    public let mateIn: Int?
+    public let depth: Int
+    public let nodes: UInt64
+    public let principalVariation: [String]
+
+    public init(evaluationCp: Int?, mateIn: Int?, depth: Int, nodes: UInt64, principalVariation: [String]) {
+        self.evaluationCp = evaluationCp
+        self.mateIn = mateIn
+        self.depth = depth
+        self.nodes = nodes
+        self.principalVariation = principalVariation
+    }
+}
+
 public struct MSEAnalysisResponse: Codable, Sendable {
     public let version: Int
     public let requestID: String
@@ -50,6 +66,7 @@ public struct MSEAnalysisResponse: Codable, Sendable {
     public let depth: Int
     public let nodes: UInt64
     public let principalVariation: [String]
+    public let variations: [MSEAnalysisVariation]?
     public let errorCode: MSEAnalysisErrorCode?
     public let errorMessage: String?
 
@@ -61,6 +78,7 @@ public struct MSEAnalysisResponse: Codable, Sendable {
         depth: Int = 0,
         nodes: UInt64 = 0,
         principalVariation: [String] = [],
+        variations: [MSEAnalysisVariation]? = nil,
         errorCode: MSEAnalysisErrorCode? = nil,
         errorMessage: String? = nil
     ) {
@@ -74,6 +92,7 @@ public struct MSEAnalysisResponse: Codable, Sendable {
         self.depth = depth
         self.nodes = nodes
         self.principalVariation = principalVariation
+        self.variations = variations
         self.errorCode = errorCode
         self.errorMessage = errorMessage
     }

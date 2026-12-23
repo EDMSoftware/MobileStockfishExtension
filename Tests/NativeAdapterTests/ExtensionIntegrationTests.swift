@@ -51,6 +51,24 @@ final class ExtensionIntegrationTests: XCTestCase {
         XCTAssertEqual(response.errorCode, .invalidFEN)
     }
 
+    func testHostBridgeReturnsThreeRankedVariations() async throws {
+        let request = MSEAnalysisRequest(
+            requestID: UUID().uuidString,
+            fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            depth: 6,
+            multiPV: 3
+        )
+        let response = try await analyzeThroughBridge(request)
+        XCTAssertTrue(response.success, response.errorMessage ?? "")
+        let variations = try XCTUnwrap(response.variations)
+        XCTAssertEqual(variations.count, 3)
+        XCTAssertEqual(variations[0].principalVariation.first, response.bestMove)
+        XCTAssertEqual(Set(variations.compactMap { $0.principalVariation.first }).count, 3)
+        XCTAssertTrue(variations.allSatisfy {
+            ($0.evaluationCp != nil) != ($0.mateIn != nil) && $0.depth > 0 && $0.nodes > 0
+        })
+    }
+
     private func analyzeThroughBridge(_ request: MSEAnalysisRequest) async throws -> MSEAnalysisResponse {
         let json = try XCTUnwrap(String(data: JSONEncoder().encode(request), encoding: .utf8))
         let result: String = try await withCheckedThrowingContinuation { continuation in

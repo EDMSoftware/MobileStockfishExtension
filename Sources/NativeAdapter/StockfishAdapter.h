@@ -52,6 +52,15 @@ MSEngineStatus mse_engine_analyze(
     size_t error_capacity
 );
 
+int mse_engine_variation_count(const MSEngineHandle *engine);
+MSEngineStatus mse_engine_get_variation(
+    const MSEngineHandle *engine,
+    int index,
+    MSEngineResult *result,
+    char *principal_variation,
+    size_t principal_variation_capacity
+);
+
 void mse_engine_begin_request(MSEngineHandle *engine);
 void mse_engine_stop(MSEngineHandle *engine);
 void mse_engine_destroy(MSEngineHandle *engine);

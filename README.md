@@ -78,7 +78,7 @@ standalone or system-wide engine installation.
 
 The public protocol uses FEN positions, UCI moves, centipawns, and explicit
 mate scores. Scores use the side-to-move perspective. Draft 1 supports depth
-1–64, optional time limits, and MultiPV 1; concurrent requests receive an
+1–64, optional time limits, and up to three ranked MultiPV lines; concurrent requests receive an
 `engineBusy` response.
 
 ## Scope and known limitations

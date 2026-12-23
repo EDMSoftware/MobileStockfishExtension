@@ -49,6 +49,42 @@ final class NativeAdapterTests: XCTestCase {
         XCTAssertFalse(response.error.isEmpty)
     }
 
+    func testMultipleVariationsAreRankedAndResetForTheNextRequest() {
+        let response = analyze(fen: startPosition, depth: 6, multiPV: 3)
+        XCTAssertEqual(response.status, MSEngineStatusSuccess, response.error)
+        XCTAssertEqual(mse_engine_variation_count(engine), 3)
+        var firstMoves = Set<String>()
+        for index in 0..<3 {
+            var result = MSEngineResult()
+            var variation = [CChar](repeating: 0, count: 4096)
+            let status = variation.withUnsafeMutableBufferPointer {
+                mse_engine_get_variation(engine, Int32(index), &result, $0.baseAddress, $0.count)
+            }
+            XCTAssertEqual(status, MSEngineStatusSuccess)
+            let first = String(cString: variation).split(separator: " ").first.map(String.init)
+            if let first { firstMoves.insert(first) }
+            if index == 0 { XCTAssertEqual(first, response.bestMove) }
+            XCTAssertEqual(result.hasEvaluationCp + result.hasMateIn, 1)
+        }
+        XCTAssertEqual(firstMoves.count, 3)
+        XCTAssertEqual(analyze(fen: startPosition, depth: 4).status, MSEngineStatusSuccess)
+        XCTAssertEqual(mse_engine_variation_count(engine), 1)
+    }
+
+    func testFewerLegalMovesReturnOnlyAvailableVariations() {
+        let response = analyze(fen: "7k/8/5K2/6Q1/8/8/8/8 b - - 0 1", depth: 4, multiPV: 3)
+        XCTAssertEqual(response.status, MSEngineStatusSuccess, response.error)
+        XCTAssertEqual(mse_engine_variation_count(engine), 1)
+    }
+
+    func testTimeLimitedSearchReturnsCompleteVariations() {
+        for fen in [startPosition, "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"] {
+            let response = analyze(fen: fen, depth: 64, multiPV: 3, timeLimitMilliseconds: 3000)
+            XCTAssertEqual(response.status, MSEngineStatusSuccess, response.error)
+            XCTAssertEqual(mse_engine_variation_count(engine), 3)
+        }
+    }
+
     func testCheckmatePositionHasNoBestMove() {
         let response = analyze(fen: "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1", depth: 4)
         XCTAssertEqual(response.status, MSEngineStatusNoBestMove)
@@ -119,7 +155,8 @@ final class NativeAdapterTests: XCTestCase {
         XCTAssertEqual(decodedResponse.principalVariation, ["e2e4", "e7e5"])
     }
 
-    private func analyze(fen: String, depth: Int) -> (status: MSEngineStatus, bestMove: String,
+    private func analyze(fen: String, depth: Int, multiPV: Int = 1, timeLimitMilliseconds: Int = 0)
+        -> (status: MSEngineStatus, bestMove: String,
                                                        principalVariation: String, result: MSEngineResult,
                                                        error: String) {
         guard let engine else {
@@ -134,7 +171,7 @@ final class NativeAdapterTests: XCTestCase {
             bestMove.withUnsafeMutableBufferPointer { bestBuffer in
                 pv.withUnsafeMutableBufferPointer { pvBuffer in
                     error.withUnsafeMutableBufferPointer { errorBuffer in
-                        mse_engine_analyze(engine, position, Int32(depth), 1, 0, &result,
+                        mse_engine_analyze(engine, position, Int32(depth), Int32(multiPV), Int32(timeLimitMilliseconds), &result,
                                            bestBuffer.baseAddress, bestBuffer.count,
                                            pvBuffer.baseAddress, pvBuffer.count,
                                            errorBuffer.baseAddress, errorBuffer.count)

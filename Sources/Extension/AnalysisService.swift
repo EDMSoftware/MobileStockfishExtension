@@ -39,10 +39,10 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
         }
         guard !request.requestID.isEmpty, request.requestID.utf8.count <= 128,
               !request.fen.isEmpty, request.fen.utf8.count <= 256,
-              (1...64).contains(request.depth), request.multiPV == 1,
+              (1...64).contains(request.depth), (1...3).contains(request.multiPV),
               request.timeLimitMilliseconds.map({ (1...120_000).contains($0) }) ?? true else {
             replyData(MSEAnalysisResponse(requestID: request.requestID, errorCode: .invalidRequest,
-                                          errorMessage: "Use a request ID, a FEN, depth 1–64, MultiPV 1, and an optional time limit from 1–120000 ms."),
+                                          errorMessage: "Use a request ID, a FEN, depth 1–64, MultiPV 1–3, and an optional time limit from 1–120000 ms."),
                       reply: reply)
             return
         }
@@ -229,9 +229,35 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
             return
         }
 
-        let pv = String(cString: principalVariationBuffer)
-            .split(whereSeparator: \.isWhitespace)
-            .map(String.init)
+        let count = mse_engine_variation_count(engine)
+        guard count > 0, count <= request.multiPV else {
+            deliver(MSEAnalysisResponse(requestID: request.requestID, errorCode: .internalError,
+                                        errorMessage: "Stockfish returned an incomplete ranked analysis."),
+                    reply: reply)
+            return
+        }
+        var variations: [MSEAnalysisVariation] = []
+        for index in 0..<count {
+            var lineResult = MSEngineResult()
+            var lineBuffer = [CChar](repeating: 0, count: 4096)
+            let lineStatus = lineBuffer.withUnsafeMutableBufferPointer { buffer in
+                mse_engine_get_variation(engine, index, &lineResult, buffer.baseAddress, buffer.count)
+            }
+            guard lineStatus == MSEngineStatusSuccess else {
+                deliver(MSEAnalysisResponse(requestID: request.requestID, errorCode: .internalError,
+                                            errorMessage: "Stockfish returned an invalid ranked variation."),
+                        reply: reply)
+                return
+            }
+            variations.append(MSEAnalysisVariation(
+                evaluationCp: lineResult.hasEvaluationCp == 1 ? Int(lineResult.evaluationCp) : nil,
+                mateIn: lineResult.hasMateIn == 1 ? Int(lineResult.mateIn) : nil,
+                depth: Int(lineResult.depth),
+                nodes: lineResult.nodes,
+                principalVariation: String(cString: lineBuffer).split(whereSeparator: \.isWhitespace).map(String.init)
+            ))
+        }
+        let pv = variations[0].principalVariation
         let response = MSEAnalysisResponse(
             requestID: request.requestID,
             bestMove: String(cString: bestMoveBuffer),
@@ -239,7 +265,8 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
             mateIn: result.hasMateIn == 1 ? Int(result.mateIn) : nil,
             depth: Int(result.depth),
             nodes: result.nodes,
-            principalVariation: pv
+            principalVariation: pv,
+            variations: variations
         )
         analysisLogger.info("Analysis request \(request.requestID, privacy: .public) completed.")
         deliver(response, reply: reply)
