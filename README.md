@@ -66,7 +66,9 @@ Analysis runs in the extension process through Apple's XPC connection APIs.
 The host does not link the Stockfish engine. See
 [`Docs/Architecture.md`](Docs/Architecture.md) and
 [`Docs/Integration.md`](Docs/Integration.md) for details and Swift examples.
-For a proposed NuGet package and MAUI sample, see
+An experimental source-based .NET iOS host bridge and MSBuild integration are
+available under `src/MobileStockfish`. They are not yet a NuGet package. For
+their status and the remaining work, see
 [`Docs/MauiIntegrationPlan.md`](Docs/MauiIntegrationPlan.md).
 
 This is a custom host-defined extension point available on iOS 26 or later.
@@ -82,7 +84,9 @@ mate scores. Scores use the side-to-move perspective. Draft 1 supports depth
 ## Scope and known limitations
 
 This is a technical draft, not a complete chess application. It has no
-chessboard, PGN support, cloud analysis, or .NET MAUI example. Simulator
+chessboard, PGN support, cloud analysis, or .NET MAUI example. The .NET host
+bridge and app packaging have not yet been verified end-to-end in a MAUI app.
+Simulator
 success will not by itself establish physical-device behavior. Extension
 availability, lifecycle, signing, distribution, and App Store suitability
 must be validated with Xcode and on supported Apple devices.

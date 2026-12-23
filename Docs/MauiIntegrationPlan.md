@@ -1,10 +1,26 @@
 # Proposed .NET MAUI integration
 
-This is a design and validation plan, not an available package or working MAUI
-sample. The native host, extension, and engine build with Xcode 27.3 for
+This remains a design and validation plan, not an available package or working
+MAUI sample. An experimental source-based .NET iOS client, Swift host bridge,
+and simulator MSBuild integration now live in `src/MobileStockfish` and
+`Sources/HostBridge`. The native host, extension, and engine build with Xcode 27.3 for
 ARM64 iOS devices and the simulator. Native adapter/protocol tests and an
 extension discovery and XPC analysis test passed on an iOS 27.2 simulator.
-Those tests do not establish a MAUI build or physical-device behavior.
+Those tests do not establish end-to-end MAUI analysis or physical-device behavior.
+
+The source-based integration requires a local checkout with the pinned Stockfish
+submodule and verified network. A consuming app sets `MobileStockfishRoot`,
+references `src/MobileStockfish/MobileStockfish.csproj`, and imports
+`src/MobileStockfish/MobileStockfish.iOS.targets` into its iOS app project.
+The targets build a host-specific extension and host framework for
+`iossimulator-arm64`, embed them in the app, and use the app's `ApplicationId`
+for extension discovery. The bridge currently supports one active request and
+does not expose cancellation. It requires iOS 26 or later at runtime.
+Set `MobileStockfishEnabled=false` to omit the native artifacts. Physical-device
+builds omit them by default; device extension provisioning and signing are not
+implemented. Calling the client without the host framework fails explicitly.
+This checkout-based integration is experimental and has not been validated in a
+clean consumer checkout or a signed device build.
 
 ## Goal
 
@@ -12,7 +28,7 @@ A MAUI app in this or another repository would reference a NuGet package and
 call an asynchronous C# API without dealing directly with Swift or XPC:
 
 ```csharp
-// Illustrative API; not implemented.
+// The source-based client currently exposes this API.
 var result = await stockfish.AnalyzeAsync(
     fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     depth: 12,

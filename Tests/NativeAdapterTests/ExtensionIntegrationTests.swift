@@ -2,6 +2,25 @@ import ExtensionFoundation
 import Foundation
 import XCTest
 
+private final class BridgeContinuation {
+    let value: CheckedContinuation<String, Error>
+    init(_ value: CheckedContinuation<String, Error>) { self.value = value }
+}
+
+private let bridgeCallback: @convention(c) (
+    UnsafePointer<CChar>?, UnsafePointer<CChar>?, UnsafeMutableRawPointer?
+) -> Void = { response, error, context in
+    let continuation = Unmanaged<BridgeContinuation>.fromOpaque(context!).takeRetainedValue().value
+    if let error {
+        continuation.resume(throwing: NSError(domain: "MobileStockfishHostTests", code: 1,
+                                             userInfo: [NSLocalizedDescriptionKey: String(cString: error)]))
+    } else if let response {
+        continuation.resume(returning: String(cString: response))
+    } else {
+        continuation.resume(throwing: NSError(domain: "MobileStockfishHostTests", code: 2))
+    }
+}
+
 private extension AppExtensionPoint {
     @Definition
     static var testStockfishAnalysis: AppExtensionPoint {
@@ -11,6 +30,36 @@ private extension AppExtensionPoint {
 }
 
 final class ExtensionIntegrationTests: XCTestCase {
+    func testHostBridgeAnalyzesPosition() async throws {
+        let request = MSEAnalysisRequest(
+            requestID: UUID().uuidString,
+            fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            depth: 4
+        )
+        let response = try await analyzeThroughBridge(request)
+        XCTAssertEqual(response.requestID, request.requestID)
+        XCTAssertTrue(response.success, response.errorMessage ?? "")
+        XCTAssertNotNil(response.bestMove)
+        XCTAssertGreaterThan(response.nodes, 0)
+    }
+
+    func testHostBridgeReturnsInvalidFenError() async throws {
+        let request = MSEAnalysisRequest(requestID: UUID().uuidString, fen: "not a FEN", depth: 4)
+        let response = try await analyzeThroughBridge(request)
+        XCTAssertEqual(response.requestID, request.requestID)
+        XCTAssertFalse(response.success)
+        XCTAssertEqual(response.errorCode, .invalidFEN)
+    }
+
+    private func analyzeThroughBridge(_ request: MSEAnalysisRequest) async throws -> MSEAnalysisResponse {
+        let json = try XCTUnwrap(String(data: JSONEncoder().encode(request), encoding: .utf8))
+        let result: String = try await withCheckedThrowingContinuation { continuation in
+            let context = Unmanaged.passRetained(BridgeContinuation(continuation)).toOpaque()
+            json.withCString { mseHostAnalyze($0, bridgeCallback, context) }
+        }
+        return try JSONDecoder().decode(MSEAnalysisResponse.self, from: Data(result.utf8))
+    }
+
     func testEmbeddedExtensionAnalyzesPosition() async throws {
         let monitor = try await AppExtensionPoint.Monitor(appExtensionPoint: .testStockfishAnalysis)
         let identity = try XCTUnwrap(monitor.identities.first, "The embedded extension was not discovered.")

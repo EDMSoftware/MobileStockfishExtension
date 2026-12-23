@@ -13,6 +13,7 @@
 		B10000000000000000000006 /* NNUE network in Test Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000008 /* Stockfish NNUE Network */; };
 		B10000000000000000000007 /* ExtensionFoundation.framework in Host Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000009 /* ExtensionFoundation.framework */; };
 		B10000000000000000000008 /* ExtensionFoundation.framework in Extension Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000009 /* ExtensionFoundation.framework */; };
+		B10000000000000000000009 /* StockfishHostBridge.swift in Test Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000012 /* StockfishHostBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,12 +43,14 @@
 		B20000000000000000000009 /* ExtensionFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ExtensionFoundation.framework; path = System/Library/Frameworks/ExtensionFoundation.framework; sourceTree = SDKROOT; };
 		B20000000000000000000010 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		B20000000000000000000011 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		B20000000000000000000012 /* StockfishHostBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/HostBridge/StockfishHostBridge.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		B50000000000000000000001 /* Excluded Stockfish entry-point sources */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Makefile,
 				main.cpp,
 				nn-1a298aa575a0.nnue,
 				universal/entry_arm64.cpp,
@@ -85,6 +88,7 @@
 				B60000000000000000000004 /* MinimalHost */,
 				B60000000000000000000005 /* NativeAdapterTests */,
 				B60000000000000000000006 /* Stockfish source */,
+				B20000000000000000000012 /* StockfishHostBridge.swift */,
 				A10000000000000000000002 /* Products */,
 				B20000000000000000000008 /* Stockfish NNUE Network */,
 				B20000000000000000000009 /* ExtensionFoundation.framework */,
@@ -185,7 +189,7 @@
 		B90000000000000000000001 /* Engine Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B90000000000000000000002 /* Extension Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B90000000000000000000003 /* Host Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		B90000000000000000000004 /* Test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B90000000000000000000004 /* Test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B10000000000000000000009 /* StockfishHostBridge.swift in Test Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */

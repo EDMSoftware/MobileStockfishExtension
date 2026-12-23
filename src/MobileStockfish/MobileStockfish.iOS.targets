@@ -1,0 +1,61 @@
+<Project>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-ios'">
+    <_MseInput Include="$(MobileStockfishRoot)/Sources/**/*;$(MobileStockfishRoot)/Examples/**/*;$(MobileStockfishRoot)/Tests/**/*;$(MobileStockfishRoot)/MobileStockfishExtension.xcodeproj/**/*;$(MobileStockfishRoot)/ThirdParty/Stockfish/src/**/*;$(MobileStockfishRoot)/Scripts/build-host-extension.sh;$(MobileStockfishRoot)/Scripts/build-host-bridge.sh" />
+  </ItemGroup>
+
+  <Target Name="_ConfigureMobileStockfish"
+          Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_MsePlatform Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">simulator</_MsePlatform>
+      <_MseSdk Condition="'$(_MsePlatform)' == 'simulator'">iphonesimulator</_MseSdk>
+      <MobileStockfishEnabled Condition="'$(MobileStockfishEnabled)' == '' And '$(_MsePlatform)' == 'simulator'">true</MobileStockfishEnabled>
+      <MobileStockfishEnabled Condition="'$(MobileStockfishEnabled)' == ''">false</MobileStockfishEnabled>
+      <_MseBuildDir>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)MobileStockfish/$(Configuration)/$(RuntimeIdentifier)/$(ApplicationId)</_MseBuildDir>
+      <_MseProducts>$(_MseBuildDir)/native/DerivedData/Build/Products/$(Configuration)-$(_MseSdk)/MobileStockfishMinimalHost.app/Extensions</_MseProducts>
+      <_MseFramework>$(_MseBuildDir)/bridge/MobileStockfishHost.framework</_MseFramework>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_BuildMobileStockfish"
+          Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true' And '$(MobileStockfishEnabled)' == 'true'"
+          Inputs="@(_MseInput)"
+          Outputs="$(_MseProducts)/MobileStockfishExtension.appex/MobileStockfishExtension;$(_MseProducts)/MobileStockfishMinimalHost.appexpt;$(_MseFramework)/MobileStockfishHost">
+    <Error Condition="'$(_MsePlatform)' == ''" Text="MobileStockfish currently supports only arm64 iOS simulator builds. Device extension signing has not yet been configured." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(ApplicationId)', '^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9][A-Za-z0-9-]*)+$'))"
+           Text="MobileStockfish requires a valid ApplicationId." />
+    <Error Condition="!Exists('$(MobileStockfishRoot)/Scripts/build-host-extension.sh')" Text="MobileStockfishExtension was not found at $(MobileStockfishRoot)." />
+    <Exec Command="sh &quot;$(MobileStockfishRoot)/Scripts/build-host-bridge.sh&quot; $(_MsePlatform) &quot;$(_MseBuildDir)/bridge&quot;" />
+    <Exec Command="sh &quot;$(MobileStockfishRoot)/Scripts/build-host-extension.sh&quot; $(ApplicationId) $(_MsePlatform) &quot;$(_MseBuildDir)/native&quot; $(Configuration)" />
+  </Target>
+
+  <Target Name="_IncludeMobileStockfish"
+          BeforeTargets="_ExpandNativeReferences;_CollectBundleResources"
+          DependsOnTargets="_ConfigureMobileStockfish;_BuildMobileStockfish"
+          Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup Condition="'$(MobileStockfishEnabled)' == 'true'">
+      <NativeReference Include="$(_MseFramework)" Kind="Framework" LinkWithSwiftSystemLibraries="true" />
+      <_MseBundleResource Include="$(_MseProducts)/**/*" />
+      <BundleResource Include="@(_MseBundleResource)">
+        <LogicalName>Extensions/%(_MseBundleResource.RecursiveDir)%(_MseBundleResource.Filename)%(_MseBundleResource.Extension)</LogicalName>
+      </BundleResource>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_SignMobileStockfish"
+          BeforeTargets="_CollectCodesigningData"
+          DependsOnTargets="_ConfigureMobileStockfish"
+          Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup Condition="'$(MobileStockfishEnabled)' == 'true'">
+      <CodesignBundle Include="$(_AppBundleName)$(AppBundleExtension)/Extensions/MobileStockfishExtension.appex" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_RemoveDisabledMobileStockfish"
+          BeforeTargets="_CollectCodesigningData"
+          DependsOnTargets="_ConfigureMobileStockfish"
+          Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(MobileStockfishEnabled)' != 'true' And '$(_AppBundlePath)' == ''" Text="Cannot locate the app bundle to remove disabled MobileStockfish artifacts." />
+    <RemoveDir Condition="'$(MobileStockfishEnabled)' != 'true'" Directories="$(_AppBundlePath)Extensions/MobileStockfishExtension.appex;$(_AppBundlePath)Frameworks/MobileStockfishHost.framework" />
+    <Delete Condition="'$(MobileStockfishEnabled)' != 'true'" Files="$(_AppBundlePath)Extensions/MobileStockfishMinimalHost.appexpt" />
+  </Target>
+</Project>

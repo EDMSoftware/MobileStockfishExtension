@@ -65,5 +65,5 @@ Xcode 27.3 simulator and unsigned device builds have succeeded. Native
 adapter/protocol tests and an extension discovery and XPC analysis test have
 passed on an iOS 27.2 simulator. Physical-iPhone execution and process-ID
 confirmation have not been verified. Host-specific extension bindings and
-metadata can be built as described in `Integration.md`; MAUI packaging is not
-implemented.
+metadata can be built as described in `Integration.md`; experimental source-based
+MAUI simulator packaging exists but has not been verified end-to-end.
