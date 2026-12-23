@@ -93,6 +93,7 @@ xcodebuild \
     -derivedDataPath "$BUILD_DIR/DerivedData" \
     "MSE_HOST_BUNDLE_IDENTIFIER=$HOST_ID" \
     ARCHS=arm64 \
+    ENABLE_CODE_COVERAGE=NO \
     CODE_SIGNING_ALLOWED=NO \
     build
 

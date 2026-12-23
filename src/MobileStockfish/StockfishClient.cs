@@ -51,15 +51,15 @@ public sealed class StockfishClient
 
         var responseJson = await completion.Task.ConfigureAwait(false);
         var response = JsonSerializer.Deserialize(responseJson, AnalysisJsonContext.Default.AnalysisResponse)
-            ?? throw new InvalidOperationException("The Stockfish extension returned an empty response.");
+            ?? throw new InvalidOperationException("Stockfish returned an empty response.");
         if (response.Version != 1 || response.RequestId != id || response.Success is null)
-            throw new InvalidOperationException("The Stockfish extension returned an incompatible response.");
+            throw new InvalidOperationException("Stockfish returned an incompatible response.");
         if (response.Success == false)
             throw new StockfishException(response.ErrorCode, response.ErrorMessage);
         if (string.IsNullOrWhiteSpace(response.BestMove) || response.Depth is null || response.Nodes is null ||
             response.PrincipalVariation is null || response.EvaluationPerspective != "sideToMove" ||
             (response.EvaluationCp is null) == (response.MateIn is null))
-            throw new InvalidOperationException("The Stockfish extension returned an incomplete analysis.");
+            throw new InvalidOperationException("Stockfish returned an incomplete analysis.");
 
         if (response.Variations is null && multiPv == 1)
         {
@@ -79,7 +79,7 @@ public sealed class StockfishClient
             || response.Variations[0].Depth != response.Depth
             || response.Variations[0].Nodes != response.Nodes
             || !response.Variations[0].PrincipalVariation!.SequenceEqual(response.PrincipalVariation))
-            throw new InvalidOperationException("The Stockfish extension returned incomplete ranked variations.");
+            throw new InvalidOperationException("Stockfish returned incomplete ranked variations.");
 
         var variations = response.Variations.Select(line => new StockfishVariation(line.EvaluationCp, line.MateIn,
             line.Depth!.Value, line.Nodes!.Value, line.PrincipalVariation!)).ToArray();
@@ -102,7 +102,7 @@ public sealed class StockfishClient
         if (error != IntPtr.Zero)
             completion.TrySetException(new InvalidOperationException(Marshal.PtrToStringUTF8(error)));
         else if (response == IntPtr.Zero)
-            completion.TrySetException(new InvalidOperationException("The Stockfish extension returned no response."));
+            completion.TrySetException(new InvalidOperationException("Stockfish returned no response."));
         else
             completion.TrySetResult(Marshal.PtrToStringUTF8(response)!);
     }

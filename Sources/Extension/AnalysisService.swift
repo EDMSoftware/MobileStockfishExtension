@@ -127,7 +127,7 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
         if engine == nil {
             guard let networkURL = Bundle.main.url(forResource: "nn-1a298aa575a0", withExtension: "nnue") else {
                 deliver(MSEAnalysisResponse(requestID: request.requestID, errorCode: .networkUnavailable,
-                                            errorMessage: "The Stockfish NNUE network is missing from the extension bundle."),
+                                            errorMessage: "The Stockfish NNUE network is missing."),
                         reply: reply)
                 return
             }
@@ -157,7 +157,7 @@ final class AnalysisService: NSObject, MSEAnalysisXPCProtocol {
                 mse_engine_stop(createdEngine)
             }
 
-            analysisLogger.info("Stockfish initialized in extension process \(ProcessInfo.processInfo.processIdentifier).")
+            analysisLogger.info("Stockfish initialized in process \(ProcessInfo.processInfo.processIdentifier).")
         }
 
         guard let engine else {
