@@ -7,8 +7,10 @@
           Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_MsePlatform Condition="'$(RuntimeIdentifier)' == 'iossimulator-arm64'">simulator</_MsePlatform>
+      <_MsePlatform Condition="'$(RuntimeIdentifier)' == 'ios-arm64'">device</_MsePlatform>
       <_MseSdk Condition="'$(_MsePlatform)' == 'simulator'">iphonesimulator</_MseSdk>
-      <MobileStockfishEnabled Condition="'$(MobileStockfishEnabled)' == '' And '$(_MsePlatform)' == 'simulator'">true</MobileStockfishEnabled>
+      <_MseSdk Condition="'$(_MsePlatform)' == 'device'">iphoneos</_MseSdk>
+      <MobileStockfishEnabled Condition="'$(MobileStockfishEnabled)' == '' And '$(_MsePlatform)' != ''">true</MobileStockfishEnabled>
       <MobileStockfishEnabled Condition="'$(MobileStockfishEnabled)' == ''">false</MobileStockfishEnabled>
       <_MseBuildDir>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)MobileStockfish/$(Configuration)/$(RuntimeIdentifier)/$(ApplicationId)</_MseBuildDir>
       <_MseProducts>$(_MseBuildDir)/native/DerivedData/Build/Products/$(Configuration)-$(_MseSdk)/MobileStockfishMinimalHost.app/Extensions</_MseProducts>
@@ -20,12 +22,58 @@
           Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true' And '$(MobileStockfishEnabled)' == 'true'"
           Inputs="@(_MseInput)"
           Outputs="$(_MseProducts)/MobileStockfishExtension.appex/MobileStockfishExtension;$(_MseProducts)/MobileStockfishMinimalHost.appexpt;$(_MseFramework)/MobileStockfishHost">
-    <Error Condition="'$(_MsePlatform)' == ''" Text="MobileStockfish currently supports only arm64 iOS simulator builds. Device extension signing has not yet been configured." />
+    <Error Condition="'$(_MsePlatform)' == ''" Text="MobileStockfish requires an arm64 iOS device or simulator build." />
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(ApplicationId)', '^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9][A-Za-z0-9-]*)+$'))"
            Text="MobileStockfish requires a valid ApplicationId." />
     <Error Condition="!Exists('$(MobileStockfishRoot)/Scripts/build-host-extension.sh')" Text="MobileStockfishExtension was not found at $(MobileStockfishRoot)." />
     <Exec Command="sh &quot;$(MobileStockfishRoot)/Scripts/build-host-bridge.sh&quot; $(_MsePlatform) &quot;$(_MseBuildDir)/bridge&quot;" />
     <Exec Command="sh &quot;$(MobileStockfishRoot)/Scripts/build-host-extension.sh&quot; $(ApplicationId) $(_MsePlatform) &quot;$(_MseBuildDir)/native&quot; $(Configuration)" />
+  </Target>
+
+  <Target Name="_PrepareMobileStockfishDeviceSigning"
+          BeforeTargets="_IncludeMobileStockfish"
+          DependsOnTargets="_ConfigureMobileStockfish;_BuildMobileStockfish;_DetectSigningIdentity;_ComputeTargetFrameworkMoniker"
+          Condition="'$(_MsePlatform)' == 'device' And '$(MobileStockfishEnabled)' == 'true'">
+    <Error Condition="'$(EnableCodeSigning)' != 'true' Or '$(_CodeSigningKey)' == ''"
+           Text="A signing identity and provisioning profile are required for the MobileStockfish device extension." />
+    <DetectSigningIdentity
+        AppBundleName="MobileStockfishExtension"
+        BundleIdentifier="$(ApplicationId).extension"
+        Keychain="$(CodesignKeychain)"
+        SdkIsSimulator="$(_SdkIsSimulator)"
+        SdkPlatform="$(_SdkPlatform)"
+        ProvisioningProfile="$(MobileStockfishCodesignProvision)"
+        SdkDevPath="$(_SdkDevPath)"
+        SigningKey="$(_CodeSigningKey)"
+        TargetFrameworkMoniker="$(_ComputedTargetFrameworkMoniker)">
+      <Output TaskParameter="DetectedProvisioningProfile" PropertyName="_MseProvisioningProfile" />
+      <Output TaskParameter="DetectedCodeSigningKey" PropertyName="_MseSigningKey" />
+    </DetectSigningIdentity>
+    <Error Condition="'$(_MseProvisioningProfile)' == '' Or '$(_MseSigningKey)' == ''"
+           Text="No compatible provisioning profile was found for the MobileStockfish extension." />
+    <PropertyGroup>
+      <_MseExtensionBundle>$(_MseProducts)/MobileStockfishExtension.appex</_MseExtensionBundle>
+      <_MseExtensionEntitlements>$(_MseBuildDir)/MobileStockfishExtension.entitlements</_MseExtensionEntitlements>
+    </PropertyGroup>
+    <CompileEntitlements
+        AppBundleDir="$(_MseExtensionBundle)"
+        BundleIdentifier="$(ApplicationId).extension"
+        CompiledEntitlements="$(_MseExtensionEntitlements)"
+        ProvisioningProfile="$(_MseProvisioningProfile)"
+        SdkDevPath="$(_SdkDevPath)"
+        SdkIsSimulator="$(_SdkIsSimulator)"
+        SdkPlatform="$(_SdkPlatform)"
+        SdkVersion="$(_SdkVersion)"
+        TargetFrameworkMoniker="$(_ComputedTargetFrameworkMoniker)"
+        Debug="$(_BundlerDebug)"
+        ValidateEntitlements="$(ValidateEntitlements)">
+      <Output TaskParameter="EntitlementsInSignature" PropertyName="_MseSigningEntitlements" />
+    </CompileEntitlements>
+    <EmbedProvisionProfile
+        AppBundleDir="$(_MseExtensionBundle)"
+        ProvisioningProfile="$(_MseProvisioningProfile)"
+        TargetFrameworkMoniker="$(_ComputedTargetFrameworkMoniker)"
+        EmbeddedProvisionProfilePath="$(_MseExtensionBundle)/embedded.mobileprovision" />
   </Target>
 
   <Target Name="_IncludeMobileStockfish"
@@ -46,7 +94,10 @@
           DependsOnTargets="_ConfigureMobileStockfish"
           Condition="'$(TargetFramework)' == 'net11.0-ios' And '$(DesignTimeBuild)' != 'true'">
     <ItemGroup Condition="'$(MobileStockfishEnabled)' == 'true'">
-      <CodesignBundle Include="$(_AppBundleName)$(AppBundleExtension)/Extensions/MobileStockfishExtension.appex" />
+      <CodesignBundle Include="$(_AppBundleName)$(AppBundleExtension)/Extensions/MobileStockfishExtension.appex">
+        <CodesignEntitlements Condition="'$(_MsePlatform)' == 'device'">$(_MseSigningEntitlements)</CodesignEntitlements>
+        <CodesignSigningKey Condition="'$(_MsePlatform)' == 'device'">$(_MseSigningKey)</CodesignSigningKey>
+      </CodesignBundle>
     </ItemGroup>
   </Target>
 
